@@ -27,8 +27,11 @@ async function onSubmit() {
 
 <template>
   <section :id="contact.id" aria-labelledby="contato-title" class="section relative overflow-hidden">
-    <div aria-hidden="true" class="pointer-events-none absolute inset-0">
-      <div class="absolute -left-40 bottom-0 h-96 w-96 rounded-full bg-brand-blue/20 blur-3xl"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden">
+      <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent"></div>
+      <div class="bg-grid absolute inset-0 opacity-60"></div>
+      <div class="glow glow-blue -left-40 bottom-0 h-[34rem] w-[34rem]"></div>
+      <div class="glow glow-green -right-40 top-10 h-[28rem] w-[28rem]"></div>
     </div>
 
     <div class="container-page relative grid gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-start">
@@ -40,21 +43,21 @@ async function onSubmit() {
           :subtitle="contact.subtitle"
           :center="false"
         />
-        <ul class="mt-8 space-y-4 text-slate-300">
+        <ul v-reveal.stagger class="mt-8 space-y-3 text-slate-200">
           <li>
-            <a :href="whatsappLink(hero.whatsappMessage)" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-3 hover:text-brand-green">
-              <span class="text-brand-green"><Icon name="whatsapp" /></span>
+            <a :href="whatsappLink(hero.whatsappMessage)" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-3 hover:text-brand-green-light">
+              <span class="icon-tile h-11 w-11 bg-brand-green/10 text-brand-green transition-transform group-hover:scale-110"><Icon name="whatsapp" :size="20" /></span>
               {{ company.whatsappDisplay }}
             </a>
           </li>
           <li>
-            <a :href="`mailto:${company.email}`" class="inline-flex items-center gap-3 break-all hover:text-brand-green">
-              <span class="text-brand-green"><Icon name="mail" /></span>
+            <a :href="`mailto:${company.email}`" class="group inline-flex items-center gap-3 break-all hover:text-brand-green-light">
+              <span class="icon-tile h-11 w-11 shrink-0 bg-brand-green/10 text-brand-green transition-transform group-hover:scale-110"><Icon name="mail" :size="20" /></span>
               {{ company.email }}
             </a>
           </li>
-          <li class="inline-flex items-center gap-3">
-            <span class="text-brand-green"><Icon name="pin" /></span>
+          <li class="flex items-center gap-3">
+            <span class="icon-tile h-11 w-11 bg-brand-green/10 text-brand-green"><Icon name="pin" :size="20" /></span>
             {{ company.city }}
           </li>
         </ul>
@@ -62,8 +65,9 @@ async function onSubmit() {
 
       <form
         ref="formEl"
+        v-reveal="120"
         novalidate
-        class="rounded-3xl border border-white/10 bg-navy-800/70 p-6 shadow-2xl backdrop-blur sm:p-8"
+        class="glass relative rounded-3xl bg-navy-800/40 p-6 sm:p-8"
         :aria-busy="status === 'loading'"
         @submit.prevent="onSubmit"
       >

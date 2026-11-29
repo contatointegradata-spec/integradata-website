@@ -7,7 +7,7 @@
     scroll-padding-top: 5rem; /* compensa o header fixo nas âncoras */
   }
   body {
-    background-color: theme('colors.navy.900');
+    background-color: theme('colors.navy.950');
     font-feature-settings: 'cv11', 'ss01';
   }
   :focus-visible {
@@ -26,21 +26,226 @@
     @apply mx-auto w-full max-w-content px-4 sm:px-6 lg:px-8;
   }
   .section {
-    @apply py-20 sm:py-24;
+    @apply relative py-20 sm:py-24;
+  }
+
+  /* ---------- superfícies ---------- */
+  .glass {
+    @apply border border-white/10 bg-white/[0.035] backdrop-blur-md;
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      0 20px 40px -24px rgb(0 0 0 / 0.6);
   }
   .card {
-    @apply rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-colors duration-200;
+    @apply glass relative rounded-2xl p-6;
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.35s ease,
+      border-color 0.35s ease;
   }
-  .card:hover {
-    @apply border-brand-green/40 bg-white/[0.05];
+
+  /* textura de grade com fade radial (estática, 1 camada) */
+  .bg-grid {
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
   }
+  /* brilhos de fundo com gradiente radial (mais barato que filter: blur) */
+  .glow {
+    @apply pointer-events-none absolute rounded-full;
+    background: radial-gradient(circle, var(--glow-color, rgb(43 40 224 / 0.35)) 0%, transparent 65%);
+  }
+  .glow-blue {
+    --glow-color: rgb(43 40 224 / 0.38);
+  }
+  .glow-green {
+    --glow-color: rgb(134 209 58 / 0.18);
+  }
+
   .text-gradient {
-    @apply bg-gradient-to-r from-brand-blue-light via-white to-brand-green bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-brand-green-light via-brand-green to-brand-blue-light bg-clip-text text-transparent;
   }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full border border-brand-green/25 bg-brand-green/[0.08] px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-green-light;
+  }
+  .eyebrow::before {
+    content: '';
+    @apply h-1.5 w-1.5 rounded-full bg-brand-green;
+    box-shadow: 0 0 10px 2px rgb(134 209 58 / 0.7);
+  }
+
+  .icon-tile {
+    @apply relative inline-flex h-12 w-12 items-center justify-center rounded-xl border border-white/10;
+  }
+
   .input {
     @apply w-full rounded-xl border border-white/15 bg-navy-950/60 px-4 py-3 text-white placeholder:text-slate-500
       focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/40;
   }
+}
+
+/* =============================================================
+   Interações de card: elevação, spotlight e borda em gradiente
+   ============================================================= */
+.fx-card {
+  --mx: 50%;
+  --my: 50%;
+  isolation: isolate;
+}
+/* spotlight que segue o mouse (só opacity anima) */
+.fx-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(134 209 58 / 0.11), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+/* borda em gradiente: anel mascarado com um conic que gira via transform */
+.fx-border {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.fx-border::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* quadrado maior que a diagonal do card, para cobrir cards altos no mobile */
+  width: max(200%, 1400px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0 55%, #2b28e0 70%, #86d13a 85%, transparent 100%);
+  animation: spin 5s linear infinite;
+  animation-play-state: paused;
+}
+.fx-border--always {
+  opacity: 1;
+}
+.fx-border--always::before {
+  animation-play-state: running;
+}
+
+@media (hover: hover) {
+  .fx-card:hover {
+    transform: translateY(-4px);
+    border-color: rgb(255 255 255 / 0.06);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+      0 24px 50px -20px rgb(43 40 224 / 0.45);
+  }
+  .fx-card:hover::before,
+  .fx-card:hover .fx-border {
+    opacity: 1;
+  }
+  .fx-card:hover .fx-border::before {
+    animation-play-state: running;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =============================================================
+   Botões: brilho que atravessa
+   ============================================================= */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.btn-shine:hover::after {
+  transform: translateX(120%);
+}
+
+/* =============================================================
+   Scroll reveal (só ativo quando o JS marcou html.js-motion)
+   ============================================================= */
+/* usa a propriedade `translate` (independente de `transform`) para não brigar
+   com a elevação/tilt do hover dos cards */
+.js-motion [data-reveal] {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 0.7s ease var(--reveal-delay, 0ms),
+    translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms),
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+.js-motion [data-reveal].is-visible {
+  opacity: 1;
+  translate: none;
+}
+
+/* Título do hero: entrada por palavra (CSS puro, roda no primeiro paint) */
+.js-motion .word-in {
+  display: inline-block;
+  animation: word-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 80ms);
+}
+.js-motion .fade-up {
+  animation: word-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.45em, 0);
+  }
+}
+
+/* Logo: flutuação e glow pulsante (só transform/opacity) */
+@keyframes float {
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+@keyframes pulse-glow {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+}
+.animate-float {
+  animation: float 7s ease-in-out infinite;
+}
+.animate-pulse-glow {
+  animation: pulse-glow 4.5s ease-in-out infinite;
+}
+.animate-spin-slow {
+  animation: spin 18s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -53,5 +258,8 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .fx-card:hover {
+    transform: none;
   }
 }

@@ -12,3 +12,6 @@ yarn-error.log*
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# capturas de antes/depois (geradas localmente)
+docs/screenshots/

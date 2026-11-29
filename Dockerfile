@@ -16,7 +16,10 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+# Diagnóstico: mostra só se a variável está definida, nunca o valor.
+RUN echo "VITE_CRM_URL: $([ -n "$VITE_CRM_URL" ] && echo definida || echo 'VAZIA (botão Área do cliente desabilitado)')" \
+ && echo "VITE_LEAD_WEBHOOK_URL: $([ -n "$VITE_LEAD_WEBHOOK_URL" ] && echo definida || echo VAZIA)" \
+ && npm run build
 
 # ---------- Etapa 2: Nginx ----------
 FROM nginx:1.27-alpine

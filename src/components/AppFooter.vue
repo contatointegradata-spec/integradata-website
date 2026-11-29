@@ -8,7 +8,7 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="border-t border-white/10 bg-navy-950">
+  <footer class="relative border-t border-white/10 bg-[#040219]">
     <div class="container-page grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
       <div>
         <div class="flex items-center gap-3">
@@ -55,7 +55,7 @@ const year = new Date().getFullYear()
       </div>
     </div>
     <div class="border-t border-white/5">
-      <p class="container-page py-6 text-center text-sm text-slate-500">
+      <p class="container-page py-6 text-center text-sm text-slate-400">
         © {{ year }} {{ company.name }}. Todos os direitos reservados.
       </p>
     </div>

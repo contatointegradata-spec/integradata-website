@@ -16,6 +16,12 @@ concurrency:
 env:
   IMAGE: ghcr.io/${{ github.repository }}
   CONTAINER_NAME: integradata_site
+  # Variáveis VITE_* são embutidas no bundle no momento do build (não em runtime).
+  # Lê de "Variables" e, se vazio, de "Secrets" (Settings → Secrets and variables → Actions).
+  VITE_CRM_URL: ${{ vars.VITE_CRM_URL || secrets.VITE_CRM_URL }}
+  VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER || secrets.VITE_WHATSAPP_NUMBER || '5534992465078' }}
+  VITE_LEAD_WEBHOOK_URL: ${{ vars.VITE_LEAD_WEBHOOK_URL || secrets.VITE_LEAD_WEBHOOK_URL }}
+  VITE_SITE_URL: ${{ vars.VITE_SITE_URL || secrets.VITE_SITE_URL || 'https://gestao.integradata.app.br' }}
 
 jobs:
   build:
@@ -28,12 +34,17 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Conferir variáveis do build
+        run: |
+          missing=""
+          [ -z "$VITE_CRM_URL" ] && missing="$missing VITE_CRM_URL"
+          [ -z "$VITE_LEAD_WEBHOOK_URL" ] && missing="$missing VITE_LEAD_WEBHOOK_URL"
+          if [ -n "$missing" ]; then
+            echo "::warning title=Variáveis VITE ausentes::Vazias neste build:$missing. Cadastre em Settings > Secrets and variables > Actions > Variables e rode o workflow inteiro de novo (re-rodar só o deploy reaproveita a imagem antiga)."
+          else
+            echo "Variáveis VITE_* definidas."
+          fi
       - run: npm run build
-        env:
-          VITE_CRM_URL: ${{ vars.VITE_CRM_URL }}
-          VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
-          VITE_LEAD_WEBHOOK_URL: ${{ vars.VITE_LEAD_WEBHOOK_URL }}
-          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
 
   image:
     name: Imagem Docker (GHCR)
@@ -59,10 +70,10 @@ jobs:
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
           build-args: |
-            VITE_CRM_URL=${{ vars.VITE_CRM_URL }}
-            VITE_WHATSAPP_NUMBER=${{ vars.VITE_WHATSAPP_NUMBER || '5534992465078' }}
-            VITE_LEAD_WEBHOOK_URL=${{ vars.VITE_LEAD_WEBHOOK_URL }}
-            VITE_SITE_URL=${{ vars.VITE_SITE_URL || 'https://gestao.integradata.app.br' }}
+            VITE_CRM_URL=${{ env.VITE_CRM_URL }}
+            VITE_WHATSAPP_NUMBER=${{ env.VITE_WHATSAPP_NUMBER }}
+            VITE_LEAD_WEBHOOK_URL=${{ env.VITE_LEAD_WEBHOOK_URL }}
+            VITE_SITE_URL=${{ env.VITE_SITE_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

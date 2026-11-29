@@ -116,4 +116,21 @@ Na VPS, o container `integradata_site` não expõe porta: ele entra na mesma red
 | Variable | `VITE_LEAD_WEBHOOK_URL` | URL do webhook do n8n |
 | Variable | `VITE_WHATSAPP_NUMBER` | `5534992465078` |
 
+> As `VITE_*` são **embutidas no JavaScript durante o build da imagem**, não lidas em runtime.
+> O workflow aceita o valor em *Variables* (recomendado: são públicas no site de qualquer forma) ou em *Secrets*.
+> Se uma delas estiver vazia, o job mostra um aviso "Variáveis VITE ausentes".
+>
+> Depois de criar ou alterar uma `VITE_*`, rode o **workflow inteiro** (push na `main` ou **Run workflow**).
+> Usar "Re-run" só no job *Deploy na VPS* reaproveita a imagem antiga, ainda sem as variáveis.
+
 Para reimplantar sem novo commit: aba **Actions → CI/CD — site Integradata → Run workflow**.
+
+## Animações
+
+Sem bibliotecas de animação: tudo em CSS, `IntersectionObserver` e SVG/Canvas nativos (`src/composables/motion.js`).
+
+- `v-reveal` / `v-reveal.stagger` (diretiva global): fade + deslocamento ao entrar na tela.
+- `ui/FxCard.vue`: elevação, spotlight que segue o mouse, borda em gradiente e tilt 3D (`tilt`).
+- `ui/NetworkBackground.vue`: rede de nós do hero (canvas, ~30 fps, pausa fora da tela).
+- `ui/AutomationFlow.vue`: diagrama do fluxo de automação com pulsos em SVG (SMIL).
+- Com `prefers-reduced-motion: reduce`, nada se move e todo o conteúdo aparece direto.
