@@ -100,7 +100,7 @@ Workflow: `.github/workflows/deploy.yml`
 | Pull request para `main` | `npm ci` + `npm run build` (validação) |
 | Push na `main` (ou execução manual) | build → imagem `ghcr.io/contatointegradata-spec/integradata-website:<sha>` → SSH na VPS → `docker pull` + recria o container `integradata_site` → espera healthcheck (rollback automático para a versão anterior se falhar) |
 
-Na VPS, o container `integradata_site` não expõe porta: ele entra na mesma rede Docker do `clinicmedia_nginx`, que faz o proxy de `gestao.integradata.app.br` (modelo em `deploy/nginx/gestao.integradata.app.br.conf`).
+Na VPS, o container `integradata_site` não expõe porta: ele entra na mesma rede Docker do `clinicmedia_nginx`, que faz o proxy de `gestao.integradata.app.br` (configurado pelo script `deploy/vps/setup-site-nginx.sh`: `http` → `cert` → `https`).
 
 **Configuração no GitHub** (Settings → Secrets and variables → Actions):
 
@@ -110,7 +110,7 @@ Na VPS, o container `integradata_site` não expõe porta: ele entra na mesma red
 | Secret | `VPS_USER` | `root` |
 | Secret | `VPS_SSH_KEY` | chave privada gerada para o GitHub Actions |
 | Secret (opcional) | `VPS_PORT` | porta SSH, se não for 22 |
-| Variable | `VPS_DOCKER_NETWORK` | rede Docker do `clinicmedia_nginx` |
+| Variable | `VPS_DOCKER_NETWORK` | `integradata_proxy` |
 | Variable | `VITE_SITE_URL` | `https://gestao.integradata.app.br` |
 | Variable | `VITE_CRM_URL` | URL do CRM |
 | Variable | `VITE_LEAD_WEBHOOK_URL` | URL do webhook do n8n |
