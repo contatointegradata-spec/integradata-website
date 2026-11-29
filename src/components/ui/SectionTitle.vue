@@ -9,11 +9,11 @@ defineProps({
 </script>
 
 <template>
-  <div :class="['max-w-2xl', center ? 'mx-auto text-center' : '']">
-    <p v-if="eyebrow" class="text-sm font-semibold uppercase tracking-widest text-brand-green">
+  <div v-reveal :class="['max-w-2xl', center ? 'mx-auto text-center' : '']">
+    <p v-if="eyebrow" class="eyebrow">
       {{ eyebrow }}
     </p>
-    <h2 :id="id" class="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+    <h2 :id="id" class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-[2.6rem] sm:leading-[1.15]">
       {{ title }}
     </h2>
     <p v-if="subtitle" class="mt-4 text-lg leading-relaxed text-slate-300">

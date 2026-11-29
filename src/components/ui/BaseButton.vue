@@ -12,8 +12,9 @@ const props = defineProps({
 
 const variants = {
   primary:
-    'bg-brand-green text-navy-950 hover:bg-brand-green-light shadow-lg shadow-brand-green/20',
-  secondary: 'border border-white/20 text-white hover:border-brand-green hover:text-brand-green-light',
+    'bg-gradient-to-b from-brand-green-light to-brand-green text-navy-950 shadow-[0_10px_30px_-10px_rgba(134,209,58,0.65)] hover:shadow-[0_14px_36px_-10px_rgba(134,209,58,0.85)]',
+  secondary:
+    'border border-white/15 bg-white/[0.04] text-white backdrop-blur hover:border-brand-green/60 hover:text-brand-green-light',
   ghost: 'text-slate-200 hover:text-white hover:bg-white/5',
 }
 const sizes = {
@@ -23,8 +24,10 @@ const sizes = {
 }
 
 const classes = computed(() => [
-  'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors duration-200',
-  'disabled:cursor-not-allowed disabled:opacity-50',
+  'btn-shine inline-flex items-center justify-center gap-2 rounded-xl font-semibold',
+  'transition-[transform,box-shadow,color,border-color] duration-300 ease-out',
+  'hover:scale-[1.03] active:scale-[0.98]',
+  'disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100',
   variants[props.variant],
   sizes[props.size],
 ])
