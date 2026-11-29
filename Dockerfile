@@ -6,7 +6,7 @@ WORKDIR /app
 ARG VITE_CRM_URL=""
 ARG VITE_WHATSAPP_NUMBER="5534992465078"
 ARG VITE_LEAD_WEBHOOK_URL=""
-ARG VITE_SITE_URL="https://www.integradata.com.br"
+ARG VITE_SITE_URL="https://gestao.integradata.app.br"
 ENV VITE_CRM_URL=$VITE_CRM_URL \
     VITE_WHATSAPP_NUMBER=$VITE_WHATSAPP_NUMBER \
     VITE_LEAD_WEBHOOK_URL=$VITE_LEAD_WEBHOOK_URL \
@@ -20,6 +20,7 @@ RUN npm run build
 
 # ---------- Etapa 2: Nginx ----------
 FROM nginx:1.27-alpine
+LABEL app=integradata-site
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 80

@@ -1,0 +1,143 @@
+name: CI/CD — site Integradata
+
+# push na main  -> build, imagem no GHCR e deploy na VPS
+# pull request  -> só valida o build
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  CONTAINER_NAME: integradata_site
+
+jobs:
+  build:
+    name: Build (validação)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_CRM_URL: ${{ vars.VITE_CRM_URL }}
+          VITE_WHATSAPP_NUMBER: ${{ vars.VITE_WHATSAPP_NUMBER }}
+          VITE_LEAD_WEBHOOK_URL: ${{ vars.VITE_LEAD_WEBHOOK_URL }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+
+  image:
+    name: Imagem Docker (GHCR)
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          build-args: |
+            VITE_CRM_URL=${{ vars.VITE_CRM_URL }}
+            VITE_WHATSAPP_NUMBER=${{ vars.VITE_WHATSAPP_NUMBER || '5534992465078' }}
+            VITE_LEAD_WEBHOOK_URL=${{ vars.VITE_LEAD_WEBHOOK_URL }}
+            VITE_SITE_URL=${{ vars.VITE_SITE_URL || 'https://gestao.integradata.app.br' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy na VPS
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HAS_VPS: ${{ secrets.VPS_HOST != '' && secrets.VPS_SSH_KEY != '' }}
+    steps:
+      - name: Secrets da VPS ausentes
+        if: env.HAS_VPS != 'true'
+        run: echo "::warning::Defina os secrets VPS_HOST, VPS_USER e VPS_SSH_KEY para habilitar o deploy."
+
+      - name: Atualizar container via SSH
+        if: env.HAS_VPS == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          IMAGE_REF: ${{ env.IMAGE }}:${{ github.sha }}
+          CONTAINER_NAME: ${{ env.CONTAINER_NAME }}
+          DOCKER_NETWORK: ${{ vars.VPS_DOCKER_NETWORK }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT || 22 }}
+          envs: IMAGE_REF,CONTAINER_NAME,DOCKER_NETWORK,GHCR_USER,GHCR_TOKEN
+          script: |
+            set -euo pipefail
+            : "${DOCKER_NETWORK:?Defina a variable VPS_DOCKER_NETWORK no GitHub}"
+
+            # Login temporário: não mexe no ~/.docker/config.json usado pelos outros projetos.
+            export DOCKER_CONFIG="$(mktemp -d)"
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker pull "$IMAGE_REF"
+
+            PREVIOUS="$(docker inspect --format '{{.Config.Image}}' "$CONTAINER_NAME" 2>/dev/null || true)"
+
+            run_container() {
+              docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
+              docker run -d \
+                --name "$CONTAINER_NAME" \
+                --network "$DOCKER_NETWORK" \
+                --restart unless-stopped \
+                --memory 128m \
+                "$1"
+            }
+
+            wait_healthy() {
+              for i in $(seq 1 30); do
+                status="$(docker inspect --format '{{.State.Health.Status}}' "$CONTAINER_NAME" 2>/dev/null || echo starting)"
+                [ "$status" = "healthy" ] && return 0
+                sleep 2
+              done
+              return 1
+            }
+
+            run_container "$IMAGE_REF"
+            if wait_healthy; then
+              echo "Deploy OK: $IMAGE_REF"
+            else
+              echo "Container não ficou saudável."
+              docker logs --tail 50 "$CONTAINER_NAME" || true
+              if [ -n "$PREVIOUS" ]; then
+                echo "Voltando para a versão anterior: $PREVIOUS"
+                run_container "$PREVIOUS"
+              fi
+              exit 1
+            fi
+
+            # Remove imagens antigas apenas deste site.
+            docker image prune -af --filter "label=app=integradata-site" --filter "until=168h" >/dev/null || true
