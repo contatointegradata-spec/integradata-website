@@ -37,6 +37,16 @@ export const hero = {
   highlights: ['n8n', 'WhatsApp', 'Integrações', 'Relatórios'],
 }
 
+// Bloco com o vídeo institucional (gerado por scripts/video/record.mjs).
+export const showcase = {
+  id: 'em-acao',
+  eyebrow: 'Integradata em ação',
+  title: 'Do fluxo de automação ao site no ar',
+  text: 'Automação com n8n e WhatsApp, software sob medida e dados trabalhando juntos: da mensagem do cliente ao relatório na sua mão.',
+  cta: 'Ver projetos',
+  ctaHref: '#portfolio',
+}
+
 export const pains = {
   id: 'dores',
   eyebrow: 'Isso parece familiar?',

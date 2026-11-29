@@ -134,3 +134,17 @@ Sem bibliotecas de animação: tudo em CSS, `IntersectionObserver` e SVG/Canvas 
 - `ui/NetworkBackground.vue`: rede de nós do hero (canvas, ~30 fps, pausa fora da tela).
 - `ui/AutomationFlow.vue`: diagrama do fluxo de automação com pulsos em SVG (SMIL).
 - Com `prefers-reduced-motion: reduce`, nada se move e todo o conteúdo aparece direto.
+
+## Vídeo institucional
+
+O vídeo em loop da seção "Integradata em ação" (`src/components/ShowcaseSection.vue`) é gerado a partir de uma cena
+animada em `scripts/video/scene.html`, que lê os textos de `src/content/site.js` e os ícones de `ui/Icon.vue`.
+Depois de mudar o conteúdo, regrave com:
+
+```bash
+npm run video
+```
+
+Precisa de Playwright com Chromium e `ffmpeg` (com `libvpx-vp9` e `libx264`). O comando gera `src/assets/video/`
+(webm + mp4 em 720p e o poster em webp) e um master em 1080p na pasta temporária, útil para redes sociais.
+Para conferir um instante sem gravar tudo: `npm run video -- --preview 9.5`.
