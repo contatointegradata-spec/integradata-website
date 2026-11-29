@@ -1,0 +1,354 @@
+<!doctype html>
+<!--
+  Cena do vídeo institucional (1280×720, loop de 20 s).
+  Não é uma página do site: é renderizada quadro a quadro por record.mjs.
+  render(t) é determinística (mesmo t => mesmo quadro), e t=0 === t=20 para o loop ficar perfeito.
+  Textos e ícones são injetados por init(data) a partir de src/content/site.js e ui/Icon.vue.
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; background: #05031F; }
+  body { font-family: 'Inter Variable', Inter, system-ui, sans-serif; color: #E2E8F0; -webkit-font-smoothing: antialiased; }
+  .abs { position: absolute; }
+  #stage { position: relative; width: 1280px; height: 720px; overflow: hidden; }
+  #grid {
+    inset: 0;
+    background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 30%, transparent 80%);
+  }
+  .glow { border-radius: 50%; pointer-events: none; }
+  #g1 { width: 760px; height: 760px; background: radial-gradient(circle, rgba(43,40,224,.45), transparent 65%); }
+  #g2 { width: 620px; height: 620px; background: radial-gradient(circle, rgba(134,209,58,.20), transparent 65%); }
+
+  /* ---------- janela (editor de fluxo -> navegador) ---------- */
+  #win { overflow: hidden; border-radius: 0; }
+  #winFrame { inset: 0; border-radius: inherit; border: 1px solid rgba(255,255,255,.14); box-shadow: 0 40px 120px -30px rgba(43,40,224,.75), inset 0 1px 0 rgba(255,255,255,.08); pointer-events: none; }
+  #winBg { inset: 0; background: linear-gradient(180deg, #0A0738, #070427); }
+  #bar { left: 0; right: 0; top: 0; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: rgba(5,3,31,.85); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  #url { margin-left: 18px; flex: 1; max-width: 420px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.06); font-size: 12.5px; color: #94A3B8; display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+
+  /* conteúdo rolável do "site" */
+  #page { left: 0; top: 0; width: 1000px; }
+  .nav { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 36px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .18em; font-size: 14px; color: #fff; }
+  .brand img { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(134,209,58,.6); }
+  .links { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); font-size: 12px; color: #CBD5E1; }
+  .links span { padding: 5px 12px; border-radius: 999px; }
+  .links span.on { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 0 0 0 1px rgba(134,209,58,.35); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid rgba(134,209,58,.3); background: rgba(134,209,58,.08); padding: 5px 12px; font-size: 11.5px; font-weight: 600; color: #A6E86A; }
+  .eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #86D13A; box-shadow: 0 0 10px 2px rgba(134,209,58,.7); }
+  h1 { font-size: 40px; line-height: 1.08; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+  .grad { background: linear-gradient(90deg, #A6E86A, #86D13A 40%, #8B88FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 11px; padding: 11px 18px; font-size: 13.5px; font-weight: 700; }
+  .btn.p { background: linear-gradient(180deg, #A6E86A, #86D13A); color: #05031F; box-shadow: 0 10px 30px -10px rgba(134,209,58,.8); }
+  .btn.s { border: 1px solid rgba(255,255,255,.18); color: #fff; background: rgba(255,255,255,.04); }
+  .sec-title { text-align: center; }
+  .sec-title h2 { font-size: 28px; font-weight: 700; color: #fff; margin-top: 10px; }
+  .card { position: relative; border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); overflow: hidden; }
+  .card .thumb { height: 96px; position: relative; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid rgba(255,255,255,.08);
+    background: radial-gradient(circle at 25% 20%, rgba(43,40,224,.5), transparent 55%), radial-gradient(circle at 80% 85%, rgba(134,209,58,.28), transparent 50%), #0C0749; }
+  .tile { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #fff; }
+  .card .body { padding: 14px 16px; }
+  .cat { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #86D13A; }
+  .card h3 { margin-top: 6px; font-size: 15px; font-weight: 600; color: #fff; line-height: 1.25; }
+  .tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .tags span { font-size: 10px; padding: 3px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: #CBD5E1; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); font-size: 12.5px; font-weight: 600; color: #E2E8F0; }
+  .pill i { color: #86D13A; display: inline-flex; }
+
+  /* ---------- editor de fluxo ---------- */
+  #editorChrome { inset: 0; pointer-events: none; }
+  #edTop { left: 0; right: 0; top: 0; height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 22px 0 78px; border-bottom: 1px solid rgba(255,255,255,.08); background: rgba(5,3,31,.7); font-size: 14px; }
+  #edTop .name { color: #fff; font-weight: 600; }
+  #edTop .muted { color: #64748B; }
+  .toggle { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #A6E86A; }
+  .toggle b { width: 34px; height: 18px; border-radius: 99px; background: #86D13A; position: relative; }
+  .toggle b::after { content: ''; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #05031F; }
+  #run { border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 700; background: linear-gradient(180deg, #A6E86A, #86D13A); color: #05031F; }
+  #edLeft { left: 0; top: 0; bottom: 0; width: 56px; border-right: 1px solid rgba(255,255,255,.08); background: rgba(5,3,31,.7); display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 14px; color: #64748B; }
+  #edLeft .logo { width: 30px; height: 30px; border-radius: 50%; margin-bottom: 10px; }
+  #toast { right: 26px; bottom: 26px; display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(134,209,58,.4); background: rgba(12,7,73,.92); font-size: 13px; color: #E2E8F0; box-shadow: 0 20px 50px -20px rgba(0,0,0,.8); }
+  #toast i { color: #86D13A; display: inline-flex; }
+
+  #flow { left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+  .node { width: 196px; height: 84px; border-radius: 16px; border: 1px solid rgba(255,255,255,.16); background: #0E0A52; display: flex; align-items: center; gap: 12px; padding: 0 14px; box-shadow: 0 16px 40px -18px rgba(0,0,0,.9); }
+  .node .ic { width: 44px; height: 44px; flex: none; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(110,107,242,.18); color: #C7C6FF; }
+  .node.core { border-color: rgba(134,209,58,.6); background: #13203a; }
+  .node.core .ic, .node.trigger .ic { background: rgba(134,209,58,.16); color: #A6E86A; }
+  .node .t { font-size: 13.5px; font-weight: 600; color: #fff; line-height: 1.2; }
+  .node .s { font-size: 11px; color: #94A3B8; margin-top: 3px; }
+  .ring { inset: -7px; border-radius: 21px; border: 2px solid #86D13A; }
+
+  /* ---------- encerramento ---------- */
+  #outro { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #outroLogo { position: relative; width: 220px; height: 220px; }
+  #outroLogo img { width: 100%; height: 100%; border-radius: 50%; position: relative; box-shadow: 0 30px 90px -20px rgba(43,40,224,.9); }
+  #outroHalo { inset: -40%; border-radius: 50%; background: radial-gradient(circle, rgba(43,40,224,.6), rgba(134,209,58,.18) 45%, transparent 70%); }
+  #outroRing { inset: -12px; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 60%, #2B28E0 75%, #86D13A 90%, transparent);
+    -webkit-mask: radial-gradient(circle, transparent calc(70% - 3px), #000 calc(70% - 2px)); }
+  #outroName { margin-top: 34px; font-size: 34px; font-weight: 800; letter-spacing: .24em; color: #fff; }
+  #outroName span { color: #86D13A; }
+  #outroTag { margin-top: 10px; font-size: 17px; color: #CBD5E1; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid" class="abs"></div>
+  <div id="g1" class="abs glow"></div>
+  <div id="g2" class="abs glow"></div>
+
+  <div id="win" class="abs">
+    <div id="winBg" class="abs"></div>
+    <div id="view" class="abs" style="left:0;right:0;bottom:0;overflow:hidden">
+      <div id="page" class="abs"></div>
+      <div id="flow" class="abs"><svg id="edges" class="abs" width="1280" height="720" style="left:0;top:0;overflow:visible"></svg></div>
+    </div>
+    <div id="editorChrome" class="abs">
+      <div id="edLeft" class="abs"></div>
+      <div id="edTop" class="abs"></div>
+      <div id="toast" class="abs"></div>
+    </div>
+    <div id="bar" class="abs">
+      <span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span>
+      <div id="url"></div>
+    </div>
+    <div id="winFrame" class="abs"></div>
+  </div>
+
+  <div id="outro" class="abs">
+    <div id="outroLogo"><div id="outroHalo" class="abs"></div><div id="outroRing" class="abs"></div><img id="outroImg" alt="" /></div>
+    <div id="outroName">INTEGRA<span>DATA</span></div>
+    <div id="outroTag"></div>
+  </div>
+</div>
+
+<script>
+const T = 20 // duração do loop (s)
+const $ = (id) => document.getElementById(id)
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+const seg = (t, a, b) => clamp((t - a) / (b - a))
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2)
+const easeOut = (x) => 1 - Math.pow(1 - x, 3)
+const lerp = (a, b, k) => a + (b - a) * k
+const TAU = Math.PI * 2
+
+let ICONS = {}
+const icon = (name, size = 22, color = 'currentColor') =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${(ICONS[name] || []).map((d) => `<path d="${d}"/>`).join('')}</svg>`
+
+// Nós do fluxo (centro x,y no espaço 1280×720)
+const HW = 98 // meia largura do nó
+const NODES = [
+  { id: 'wa', x: 230, y: 360, t: 'Mensagem no WhatsApp', s: 'Gatilho', ic: 'whatsapp', cls: 'trigger' },
+  { id: 'auto', x: 510, y: 360, t: 'Automação', s: 'n8n', ic: 'bolt', cls: 'core' },
+  { id: 'tri', x: 770, y: 250, t: 'Triagem', s: 'Regras de atendimento', ic: 'robot' },
+  { id: 'ag', x: 770, y: 470, t: 'Agenda confirmada', s: 'Calendário', ic: 'calendar' },
+  { id: 'crm', x: 1050, y: 250, t: 'Planilha / CRM', s: 'Integração', ic: 'chart' },
+  { id: 'rel', x: 1050, y: 470, t: 'Relatório', s: 'Envio automático', ic: 'report' },
+]
+const EDGES = [
+  ['wa', 'auto', 0], ['auto', 'tri', 1], ['auto', 'ag', 1], ['tri', 'crm', 2], ['ag', 'rel', 2], ['crm', 'rel', 3, 'v'],
+]
+// Ondas de dados percorrendo o fluxo (início de cada onda, em s)
+const WAVES = [2.3, 4.3, 7.8, 9.8, 11.8, 13.8]
+const HOP = 0.55 // duração de cada salto
+
+let nodeEls = {}, ringEls = {}, edgeEls = [], pulseEls = []
+
+function init(data) {
+  ICONS = data.icons
+  const C = data.content
+  document.querySelectorAll('#outroImg').forEach((i) => (i.src = data.logo))
+  $('outroTag').textContent = C.company.tagline
+
+  // editor
+  $('edLeft').innerHTML = `<img class="logo" src="${data.logo}" alt="">` + ['bolt', 'share', 'calendar', 'chart', 'lock'].map((n) => icon(n, 20)).join('')
+  $('edTop').innerHTML = `<span class="muted">Fluxos /</span><span class="name">Atendimento automático</span>
+    <span class="toggle">Ativo <b></b></span><span id="run">Executar fluxo</span>`
+  $('toast').innerHTML = `<i>${icon('check', 18)}</i> Fluxo executado com sucesso`
+  $('url').innerHTML = `${icon('lock', 13)} gestao.integradata.app.br`
+
+  // nós
+  const flow = $('flow')
+  for (const n of NODES) {
+    const el = document.createElement('div')
+    el.className = `node abs ${n.cls || ''}`
+    el.style.left = `${n.x - HW}px`
+    el.style.top = `${n.y - 42}px`
+    el.innerHTML = `<div class="ring abs"></div><div class="ic">${icon(n.ic, 24)}</div><div><div class="t">${n.t}</div><div class="s">${n.s}</div></div>`
+    flow.appendChild(el)
+    nodeEls[n.id] = el
+    ringEls[n.id] = el.querySelector('.ring')
+  }
+  // conexões
+  const svg = $('edges')
+  const byId = Object.fromEntries(NODES.map((n) => [n.id, n]))
+  svg.innerHTML = `<defs><linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="1100" y2="0"><stop offset="0" stop-color="#6E6BF2"/><stop offset="1" stop-color="#86D13A"/></linearGradient>
+    <radialGradient id="pg"><stop offset="0" stop-color="#A6E86A" stop-opacity=".95"/><stop offset="1" stop-color="#A6E86A" stop-opacity="0"/></radialGradient></defs>`
+  for (const [a, b, lvl, dir] of EDGES) {
+    const A = byId[a], B = byId[b]
+    const d = dir === 'v'
+      ? `M${A.x} ${A.y + 42} L${B.x} ${B.y - 42}`
+      : `M${A.x + HW} ${A.y} C${A.x + 150} ${A.y} ${B.x - 150} ${B.y} ${B.x - HW} ${B.y}`
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    p.setAttribute('d', d)
+    p.setAttribute('stroke', 'url(#lg)')
+    p.setAttribute('stroke-width', '2.5')
+    p.setAttribute('fill', 'none')
+    p.setAttribute('stroke-linecap', 'round')
+    svg.appendChild(p)
+    const len = p.getTotalLength()
+    p.style.strokeDasharray = `${len}`
+    edgeEls.push({ p, len, lvl, to: b, from: a })
+  }
+  for (let i = 0; i < EDGES.length * WAVES.length; i++) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g')
+    g.innerHTML = `<circle r="16" fill="url(#pg)"/><circle r="5" fill="#F0FFE0"/>`
+    svg.appendChild(g)
+    pulseEls.push(g)
+  }
+
+  // "site" dentro do navegador
+  const P = C.portfolio.items
+  $('page').innerHTML = `
+    <div class="nav"><div class="brand"><img src="${data.logoSm}" alt="">INTEGRA<span style="color:#86D13A">DATA</span></div>
+      <div class="links">${C.nav.map((n, i) => `<span class="${i === 0 ? 'on' : ''}">${n.label}</span>`).join('')}</div>
+      <span class="btn s" style="padding:7px 12px;font-size:12px;border-color:rgba(134,209,58,.6);color:#A6E86A">${icon('lock', 14)} ${C.header.clientAreaLabel}</span></div>
+    <div id="hero" style="position:relative;height:430px;padding:44px 0 0 48px">
+      <div id="heroText" style="width:430px">
+        <span class="eyebrow">${C.hero.eyebrow}</span>
+        <h1 style="margin-top:18px">${C.hero.title}<br><span class="grad">${C.hero.titleHighlight}</span></h1>
+        <p style="margin-top:16px;font-size:14px;line-height:1.6;color:#CBD5E1">${C.hero.subtitle}</p>
+        <div style="margin-top:22px;display:flex;gap:10px"><span class="btn p">${icon('whatsapp', 16)} ${C.hero.primaryCta}</span></div>
+      </div>
+    </div>
+    <div style="padding:20px 40px 0">
+      <div class="sec-title"><span class="eyebrow">${C.portfolio.eyebrow}</span><h2>${C.portfolio.title}</h2></div>
+      <div style="margin-top:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px">
+        ${P.map((p, i) => `<div class="card"><div class="thumb"><div class="tile" id="tile${i}">${icon(p.icon, 26)}</div></div>
+          <div class="body"><div class="cat">${p.category}</div><h3>${p.title}</h3><div class="tags">${p.tags.map((t) => `<span>${t}</span>`).join('')}</div></div></div>`).join('')}
+      </div>
+      <div style="margin-top:30px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+        <span class="pill"><i>${icon(C.services.featured.icon, 16)}</i>${C.services.featured.title}</span>
+        ${C.services.items.map((s) => `<span class="pill"><i>${icon(s.icon, 16)}</i>${s.title}</span>`).join('')}
+      </div>
+    </div>`
+}
+
+function render(t) {
+  t = ((t % T) + T) % T
+  const W = 1280, H = 720
+
+  // fundo (periódico em T)
+  const a = (TAU * t) / T
+  $('g1').style.transform = `translate(${-200 + Math.cos(a) * 60}px, ${-260 + Math.sin(a) * 40}px)`
+  $('g2').style.transform = `translate(${820 + Math.sin(a) * 50}px, ${300 + Math.cos(a) * 50}px)`
+  $('grid').style.transform = `translateY(${(t / T) * 40}px)` // 40px = 1 célula: loop perfeito
+
+  // ---- fases ----
+  const morph = ease(seg(t, 6.2, 8.2)) // editor -> navegador
+  const scroll = ease(seg(t, 10.2, 13.8)) // rola até portfólio
+  const winOut = ease(seg(t, 15.8, 16.9)) // janela sai
+  const outIn = easeOut(seg(t, 16.3, 17.6)) // logo entra
+  const outOut = ease(seg(t, 19.0, 19.95)) // logo sai (volta ao início)
+  const edIn = easeOut(seg(t, 0.15, 0.9))
+
+  // janela: tela cheia -> navegador 1000×580
+  const wx = lerp(0, 140, morph), wy = lerp(0, 70, morph), ww = lerp(W, 1000, morph), wh = lerp(H, 580, morph)
+  const win = $('win')
+  win.style.left = `${wx}px`; win.style.top = `${wy}px`; win.style.width = `${ww}px`; win.style.height = `${wh}px`
+  win.style.borderRadius = `${lerp(0, 18, morph)}px`
+  win.style.opacity = `${1 - winOut}`
+  win.style.transform = `scale(${1 - 0.08 * winOut})`
+  $('winBg').style.opacity = `${morph}`
+  $('winFrame').style.opacity = `${morph}`
+  $('bar').style.opacity = `${morph}`
+  $('bar').style.width = `${ww}px`
+
+  // editor (cromado) some durante o morph
+  const chrome = $('editorChrome')
+  chrome.style.opacity = `${edIn * (1 - seg(t, 6.0, 6.9))}`
+  $('run').style.transform = `scale(${1 - 0.08 * Math.sin(Math.PI * seg(t, 2.0, 2.3))})`
+  $('run').style.boxShadow = `0 0 ${30 * Math.sin(Math.PI * seg(t, 2.0, 2.8))}px rgba(134,209,58,.8)`
+  const toast = easeOut(seg(t, 4.9, 5.3)) * (1 - seg(t, 5.9, 6.3))
+  $('toast').style.opacity = `${toast}`
+  $('toast').style.transform = `translateY(${(1 - toast) * 16}px)`
+
+  // página dentro do navegador
+  const pageIn = ease(seg(t, 7.2, 8.4))
+  const scrollY = -lerp(0, 432, scroll)
+  $('page').style.opacity = `${pageIn}`
+  $('page').style.transform = `translateY(${scrollY + (1 - pageIn) * 20}px)`
+  const heroText = document.getElementById('heroText')
+  if (heroText) heroText.style.transform = `translateX(${(1 - pageIn) * -24}px)`
+
+  // fluxo: escala 1 (tela cheia) -> 0.43 à direita do hero, rolando junto com a página
+  const s = lerp(1, 0.43, morph)
+  const fx = lerp(0, 1000 - 1280 * 0.43 - 6, morph)
+  const viewTop = 44 * morph
+  $('view').style.top = `${viewTop}px`
+  const fy = lerp(0, 56 + 60, morph) - viewTop * (1 - morph) + morph * scrollY
+  $('flow').style.transform = `translate(${fx}px, ${fy}px) scale(${s})`
+
+  // nós aparecendo
+  NODES.forEach((n, i) => {
+    const k = easeOut(seg(t, 0.35 + i * 0.18, 0.9 + i * 0.18)) * (1 - outOut * 0)
+    nodeEls[n.id].style.opacity = `${k}`
+    nodeEls[n.id].style.transform = `translateY(${(1 - k) * 18}px) scale(${0.92 + 0.08 * k})`
+    ringEls[n.id].style.opacity = '0'
+  })
+  // conexões desenhando
+  edgeEls.forEach((e) => {
+    const k = ease(seg(t, 0.9 + e.lvl * 0.3, 1.7 + e.lvl * 0.3))
+    e.p.style.strokeDashoffset = `${e.len * (1 - k)}`
+    e.p.style.opacity = `${0.35 + 0.35 * k}`
+  })
+
+  // pulsos + anéis acendendo
+  let pi = 0
+  for (const w of WAVES) {
+    for (const e of edgeEls) {
+      const g = pulseEls[pi++]
+      const start = w + e.lvl * HOP
+      const k = seg(t, start, start + HOP)
+      if (k > 0 && k < 1) {
+        const pt = e.p.getPointAtLength(e.len * ease(k))
+        g.setAttribute('transform', `translate(${pt.x} ${pt.y})`)
+        g.style.opacity = '1'
+      } else g.style.opacity = '0'
+      const arrive = seg(t, start + HOP, start + HOP + 0.6)
+      if (arrive > 0 && arrive < 1) {
+        const r = ringEls[e.to]
+        r.style.opacity = `${Math.max(+r.style.opacity, Math.sin(Math.PI * arrive))}`
+      }
+    }
+    // gatilho acende no início da onda
+    const trig = seg(t, w - 0.3, w + 0.3)
+    if (trig > 0 && trig < 1) ringEls.wa.style.opacity = `${Math.sin(Math.PI * trig)}`
+  }
+
+  // tiles do portfólio pulsam
+  for (let i = 0; i < 3; i++) {
+    const el = document.getElementById(`tile${i}`)
+    if (!el) continue
+    const p = 0.5 + 0.5 * Math.sin(TAU * (t / 2.2) - i * 1.1)
+    el.style.boxShadow = `0 0 ${14 + 24 * p}px -6px rgba(110,107,242,${0.5 + 0.4 * p})`
+  }
+
+  // encerramento: logo
+  const o = outIn * (1 - outOut)
+  $('outro').style.opacity = `${o}`
+  $('outroLogo').style.transform = `translateY(${(1 - outIn) * 20 + Math.sin(TAU * t / 5) * 6}px) scale(${0.9 + 0.1 * outIn})`
+  $('outroRing').style.transform = `rotate(${t * 40}deg)`
+  $('outroHalo').style.opacity = `${0.7 + 0.3 * Math.sin(TAU * t / 2.5)}`
+}
+window.init = init
+window.render = render
+</script>
+</body>
+</html>

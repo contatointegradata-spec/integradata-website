@@ -1,6 +1,7 @@
 <script setup>
 import AppHeader from './components/AppHeader.vue'
 import HeroSection from './components/HeroSection.vue'
+import ShowcaseSection from './components/ShowcaseSection.vue'
 import PainsSection from './components/PainsSection.vue'
 import ServicesSection from './components/ServicesSection.vue'
 import HowItWorksSection from './components/HowItWorksSection.vue'
@@ -19,6 +20,7 @@ import AppFooter from './components/AppFooter.vue'
   <AppHeader />
   <main id="conteudo">
     <HeroSection />
+    <ShowcaseSection />
     <PainsSection />
     <ServicesSection />
     <HowItWorksSection />
