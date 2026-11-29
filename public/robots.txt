@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# TODO: ajustar para o domínio definitivo
+Sitemap: https://www.integradata.com.br/sitemap.xml

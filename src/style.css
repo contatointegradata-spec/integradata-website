@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem; /* compensa o header fixo nas âncoras */
+  }
+  body {
+    background-color: theme('colors.navy.900');
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  :focus-visible {
+    outline: 2px solid theme('colors.brand.green');
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  ::selection {
+    background: theme('colors.brand.green');
+    color: theme('colors.navy.950');
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-content px-4 sm:px-6 lg:px-8;
+  }
+  .section {
+    @apply py-20 sm:py-24;
+  }
+  .card {
+    @apply rounded-2xl border border-white/10 bg-white/[0.03] p-6 transition-colors duration-200;
+  }
+  .card:hover {
+    @apply border-brand-green/40 bg-white/[0.05];
+  }
+  .text-gradient {
+    @apply bg-gradient-to-r from-brand-blue-light via-white to-brand-green bg-clip-text text-transparent;
+  }
+  .input {
+    @apply w-full rounded-xl border border-white/15 bg-navy-950/60 px-4 py-3 text-white placeholder:text-slate-500
+      focus:border-brand-green focus:outline-none focus:ring-2 focus:ring-brand-green/40;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
