@@ -7,7 +7,7 @@ import SectionTitle from './ui/SectionTitle.vue'
 import BaseButton from './ui/BaseButton.vue'
 import Icon from './ui/Icon.vue'
 
-const { form, errors, status, submit } = useLeadForm()
+const { form, errors, status, submit, whatsappHref } = useLeadForm()
 const formEl = ref(null)
 const L = contact.labels
 const P = contact.placeholders
@@ -162,6 +162,16 @@ async function onSubmit() {
             {{ contact.success }}
           </p>
           <p
+            v-else-if="status === 'whatsapp'"
+            class="flex items-start gap-2 rounded-xl border border-brand-green/40 bg-brand-green/10 p-3 text-sm text-brand-green-light"
+          >
+            <Icon name="whatsapp" :size="18" class="mt-0.5 shrink-0" />
+            <span>
+              {{ contact.whatsappOpened }}
+              <a :href="whatsappHref" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ contact.whatsappCta }}</a>
+            </span>
+          </p>
+          <p
             v-else-if="status === 'error'"
             role="alert"
             class="flex items-start gap-2 rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-sm text-red-200"
@@ -169,7 +179,7 @@ async function onSubmit() {
             <Icon name="alert" :size="18" class="mt-0.5 shrink-0" />
             <span>
               {{ contact.error }}
-              <a :href="whatsappLink(hero.whatsappMessage)" target="_blank" rel="noopener noreferrer" class="font-semibold underline">Abrir WhatsApp</a>
+              <a :href="whatsappHref" target="_blank" rel="noopener noreferrer" class="font-semibold underline">{{ contact.whatsappCta }}</a>
             </span>
           </p>
         </div>

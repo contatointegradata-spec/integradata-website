@@ -1,5 +1,6 @@
-import { reactive, ref } from 'vue'
-import { LEAD_WEBHOOK_URL } from '../config/env.js'
+import { reactive, ref, computed } from 'vue'
+import { LEAD_WEBHOOK_URL, whatsappLink } from '../config/env.js'
+import { contact } from '../content/site.js'
 
 const onlyDigits = (v) => (v || '').replace(/\D/g, '')
 
@@ -15,7 +16,28 @@ export function formatWhatsapp(value) {
 export function useLeadForm() {
   const form = reactive({ name: '', whatsapp: '', businessType: '', message: '', website: '' })
   const errors = reactive({})
-  const status = ref('idle') // idle | loading | success | error
+  const status = ref('idle') // idle | loading | success | whatsapp | error
+
+  // Mensagem pronta para o WhatsApp com os dados do formulário.
+  const whatsappHref = computed(() => {
+    const lines = [
+      contact.whatsappIntro,
+      '',
+      `*Nome:* ${form.name.trim()}`,
+      form.businessType && `*Tipo de negócio:* ${form.businessType}`,
+      `*Mensagem:* ${form.message.trim()}`,
+    ].filter((l) => l !== false && l !== undefined)
+    return whatsappLink(lines.join('\n'))
+  })
+
+  // Abre o WhatsApp numa nova aba. Precisa rodar no mesmo "tique" do clique
+  // (antes de qualquer await), senão o navegador bloqueia como pop-up.
+  function openWhatsapp() {
+    // Sem a flag 'noopener' (com ela o retorno é sempre null); o opener é zerado à mão.
+    const win = window.open(whatsappHref.value, '_blank')
+    if (win) win.opener = null
+    else window.location.href = whatsappHref.value // pop-up bloqueado: segue na mesma aba
+  }
 
   function validate() {
     Object.keys(errors).forEach((k) => delete errors[k])
@@ -40,10 +62,11 @@ export function useLeadForm() {
       return true
     }
 
+    // Sem webhook configurado: o lead segue direto pelo WhatsApp, já preenchido.
     if (!LEAD_WEBHOOK_URL) {
-      console.warn('[Integradata] Lead não enviado: VITE_LEAD_WEBHOOK_URL não configurada.')
-      status.value = 'error'
-      return false
+      openWhatsapp()
+      status.value = 'whatsapp'
+      return true
     }
 
     status.value = 'loading'
@@ -78,5 +101,5 @@ export function useLeadForm() {
     }
   }
 
-  return { form, errors, status, submit, validate }
+  return { form, errors, status, submit, validate, whatsappHref }
 }

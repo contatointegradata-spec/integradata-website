@@ -206,7 +206,10 @@ export const contact = {
     message: 'Conte um pouco da sua rotina e o que toma mais tempo hoje.',
   },
   success: 'Mensagem enviada! Vou te chamar no WhatsApp em breve.',
-  error: 'Não foi possível enviar agora. Tente novamente ou fale comigo direto no WhatsApp.',
+  error: 'Não foi possível enviar pelo site agora. Envie pelo WhatsApp: sua mensagem já vai preenchida.',
+  whatsappOpened: 'Abrimos o WhatsApp com a sua mensagem preenchida. É só tocar em enviar.',
+  whatsappCta: 'Enviar pelo WhatsApp',
+  whatsappIntro: 'Olá! Vim pelo site da Integradata.',
   privacy: 'Seus dados são usados apenas para retornar o seu contato.',
 }
 
