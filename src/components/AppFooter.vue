@@ -57,6 +57,10 @@ const year = new Date().getFullYear()
     <div class="border-t border-white/5">
       <p class="container-page py-6 text-center text-sm text-slate-400">
         © {{ year }} {{ company.name }}. Todos os direitos reservados.
+        <span class="mx-2" aria-hidden="true">·</span>
+        <a href="/privacidade/" class="hover:text-brand-green">Privacidade</a>
+        <span class="mx-2" aria-hidden="true">·</span>
+        <a href="/termos/" class="hover:text-brand-green">Termos</a>
       </p>
     </div>
   </footer>
